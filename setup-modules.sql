@@ -23,6 +23,7 @@ create unique index hub_portal_document_category_name_idx on public.hub_portal_d
 create index hub_portal_document_category_parent_idx on public.hub_portal_document_categories(parent_id);
 create table public.hub_portal_documents (
  id uuid primary key default gen_random_uuid(),
+ group_id uuid not null,
  title text not null check(char_length(btrim(title)) between 1 and 150),
  category_id uuid not null references public.hub_portal_document_categories(id) on delete restrict,
  subcategory_id uuid references public.hub_portal_document_categories(id) on delete restrict,
@@ -38,10 +39,21 @@ create table public.hub_portal_documents (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default clock_timestamp()
 );
+create index hub_portal_documents_group_idx on public.hub_portal_documents(group_id);
 create index hub_portal_documents_category_idx on public.hub_portal_documents(category_id);
 create index hub_portal_documents_subcategory_idx on public.hub_portal_documents(subcategory_id);
 create index hub_portal_documents_hub_idx on public.hub_portal_documents(hub);
 create index hub_portal_documents_date_idx on public.hub_portal_documents(document_date desc);
+
+create function hub_portal_private.assign_document_group_id() returns trigger
+language plpgsql set search_path='' as $
+begin
+ if new.group_id is null then new.group_id=new.id; end if;
+ return new;
+end; $;
+revoke all on function hub_portal_private.assign_document_group_id() from public,anon,authenticated;
+create trigger hub_documents_group_id before insert on public.hub_portal_documents
+for each row execute function hub_portal_private.assign_document_group_id();
 
 create function hub_portal_private.validate_module_row() returns trigger
 language plpgsql security invoker set search_path='' as $$
