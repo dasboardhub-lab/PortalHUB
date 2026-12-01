@@ -152,7 +152,36 @@ create or replace function hub_portal_private.document_list(p_offset integer,p_l
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if p_offset<0 or p_limit<1 or p_limit>500 then raise exception 'Rentang data tidak valid.'; end if;
- return coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'title',d.title,'menu_group',d.menu_group,'category_id',d.category_id,'subcategory_id',d.subcategory_id,'hub',d.hub,'pic',d.pic,'document_date',d.document_date,'reference',d.reference,'version',d.version,'description',d.description,'file_path',d.file_path,'file_name',d.file_name,'file_size',d.file_size,'created_at',d.created_at,'updated_at',d.updated_at) order by d.updated_at desc,d.id) from (select * from public.hub_portal_documents order by updated_at desc,id offset p_offset limit p_limit) d),'[]'::jsonb);
+ return coalesce((
+  with selected_groups as (
+   select group_id,max(updated_at) group_updated
+   from public.hub_portal_documents
+   group by group_id
+   order by group_updated desc,group_id
+   offset p_offset limit p_limit
+  ), grouped as (
+   select d.group_id,
+    (array_agg(d.title order by d.created_at,d.id))[1] title,
+    (array_agg(d.menu_group order by d.created_at,d.id))[1] menu_group,
+    (array_agg(d.category_id order by d.created_at,d.id))[1] category_id,
+    (array_agg(d.subcategory_id order by d.created_at,d.id))[1] subcategory_id,
+    (array_agg(d.hub order by d.created_at,d.id))[1] hub,
+    (array_agg(d.pic order by d.created_at,d.id))[1] pic,
+    (array_agg(d.document_date order by d.created_at,d.id))[1] document_date,
+    (array_agg(d.reference order by d.created_at,d.id))[1] reference,
+    (array_agg(d.version order by d.created_at,d.id))[1] version,
+    (array_agg(d.description order by d.created_at,d.id))[1] description,
+    (array_agg(d.file_path order by d.created_at,d.id))[1] file_path,
+    (array_agg(d.file_name order by d.created_at,d.id))[1] file_name,
+    sum(d.file_size)::bigint file_size,
+    min(d.created_at) created_at,max(d.updated_at) updated_at,
+    jsonb_agg(jsonb_build_object('id',d.id,'file_path',d.file_path,'file_name',d.file_name,'file_size',d.file_size,'created_at',d.created_at,'updated_at',d.updated_at) order by d.created_at,d.id) files
+   from public.hub_portal_documents d join selected_groups g on g.group_id=d.group_id
+   group by d.group_id
+  )
+  select jsonb_agg(jsonb_build_object('id',group_id,'group_id',group_id,'title',title,'menu_group',menu_group,'category_id',category_id,'subcategory_id',subcategory_id,'hub',hub,'pic',pic,'document_date',document_date,'reference',reference,'version',version,'description',description,'file_path',file_path,'file_name',file_name,'file_size',file_size,'created_at',created_at,'updated_at',updated_at,'files',files) order by updated_at desc,group_id)
+  from grouped
+ ),'[]'::jsonb);
 end; $$;
 
 -- Izin fungsi yang diganti tetap mengikuti konfigurasi sebelumnya. Tidak ada tabel baru atau izin tulis publik.
