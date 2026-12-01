@@ -3,7 +3,7 @@ import {Fragment,useCallback,useEffect,useRef,useState,type FormEvent,type React
 import {ArrowLeftRight,BookOpen,CheckCircle2,ChevronLeft,ChevronRight,Download,Eye,EyeOff,FileText,FileSpreadsheet,Image as ImageIcon,Folder,FolderPlus,LayoutGrid,List,LoaderCircle,Pencil,Plus,RefreshCw,Search,ShieldCheck,Trash2,Upload,Warehouse,X} from 'lucide-react';
 import {Modal} from './modal';
 import {HUBS} from './types';
-import {deleteDocument,deleteRow,documentUrl,documentUrls,listRows,saveCategory,saveDocument,saveHandover,unlockHandover,type DocCategory,type Handover,type HubDocument} from './operations-data';
+import {deleteDocument,deleteRow,documentUrl,documentUrls,listRows,saveCategory,saveDocument,saveHandover,unlockHandover,type DocCategory,type Handover,type HubDocument,type HubDocumentFile} from './operations-data';
 import './operations.css';
 import {documentFormat,validateDocument,DOCUMENT_ACCEPT,DOCUMENT_FORMATS} from './document-files';
 import {groupMenuItems} from './menu-groups';
@@ -13,17 +13,17 @@ const date=(v:string)=>new Date(v.length===10?v+'T00:00:00+08:00':v).toLocaleDat
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const downloadHref=(raw:string,name:string)=>{const url=new URL(raw,window.location.href);url.searchParams.set('download',name);return url.href;};
 const size=(bytes:number)=>bytes>=1048576?`${(bytes/1048576).toFixed(1)} MB`:`${Math.ceil(bytes/1024)} KB`;
-function DocumentFileIcon({row,compact=false}:{row:HubDocument;compact?:boolean}){
+function DocumentFileIcon({row,compact=false}:{row:Pick<HubDocumentFile,'file_path'|'file_name'>;compact?:boolean}){
  const format=documentFormat(row.file_path)||documentFormat(row.file_name);
  const Icon=format?.kind==='excel'?FileSpreadsheet:format?.kind==='image'?ImageIcon:FileText;
- return compact?<Icon size={21}/>:<span className={`ops-pdf-icon format-${format?.kind||'pdf'}`}><Icon size={27}/><small>{format?.label||'FILE'}</small></span>;
+ return compact?<Icon size={20}/>:<span className={`ops-pdf-icon format-${format?.kind||'pdf'}`}><Icon size={27}/><small>{format?.label||'FILE'}</small></span>;
 }
-function DocumentPreview({row,url}:{row:HubDocument;url:string}){
- const format=documentFormat(row.file_path),[failed,setFailed]=useState(false);
+function DocumentPreview({row,file,url}:{row:HubDocument;file:HubDocumentFile;url:string}){
+ const format=documentFormat(file.file_path),[failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[url]);
- if(format?.kind==='pdf')return <iframe src={url} title={`Pratinjau PDF ${row.title}`}/>;
- if(format?.kind==='image')return failed?<p role="status">Gambar belum dapat ditampilkan. Gunakan Unduh untuk membuka file aslinya.</p>:<img className="ops-image-preview" src={url} alt={row.title} onError={()=>setFailed(true)}/>;
- return <div className="ops-office-preview"><DocumentFileIcon row={row}/><h3>{row.file_name}</h3><p>Unduh file untuk membukanya di Microsoft {format?.kind==='excel'?'Excel':'Word'} atau aplikasi dokumen di perangkat Anda.</p><a className="button-primary ops-download-link" href={downloadHref(url,row.file_name)} download={row.file_name}><Download size={17}/>Unduh {format?.kind==='excel'?'Excel':'Word'}</a></div>;
+ if(format?.kind==='pdf')return <iframe src={url} title={`Pratinjau ${file.file_name}`}/>;
+ if(format?.kind==='image')return failed?<p role="status">Gambar belum dapat ditampilkan. Gunakan Unduh untuk membuka file aslinya.</p>:<img className="ops-image-preview" src={url} alt={row.title}/>;
+ return <div className="ops-office-preview"><DocumentFileIcon row={file}/><h3>{file.file_name}</h3><p>Unduh file untuk membukanya di Microsoft {format?.kind==='excel'?'Excel':'Word'} atau aplikasi dokumen di perangkat Anda.</p><a className="button-primary ops-download-link" href={downloadHref(url,file.file_name)} download={file.file_name}><Download size={17}/>Unduh {format?.kind==='excel'?'Excel':'Word'}</a></div>;
 }
 function useModuleRows<T>(table:string,refreshVersion=0){
  const [rows,setRows]=useState<T[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');const serial=useRef(0);
