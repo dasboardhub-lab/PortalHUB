@@ -46,11 +46,11 @@ create index hub_portal_documents_hub_idx on public.hub_portal_documents(hub);
 create index hub_portal_documents_date_idx on public.hub_portal_documents(document_date desc);
 
 create function hub_portal_private.assign_document_group_id() returns trigger
-language plpgsql set search_path='' as $
+language plpgsql set search_path='' as $$
 begin
  if new.group_id is null then new.group_id=new.id; end if;
  return new;
-end; $;
+end; $$;
 revoke all on function hub_portal_private.assign_document_group_id() from public,anon,authenticated;
 create trigger hub_documents_group_id before insert on public.hub_portal_documents
 for each row execute function hub_portal_private.assign_document_group_id();
