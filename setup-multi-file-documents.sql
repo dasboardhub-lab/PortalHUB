@@ -173,7 +173,7 @@ begin
 
   if v_group_id is null or char_length(v_title) not between 1 and 150
      or char_length(v_pic) not between 1 and 150
-     or jsonb_typeof(v_files) <> 'array' then
+     or coalesce(jsonb_typeof(v_files), '') <> 'array' then
     raise exception 'Lengkapi nama dokumen, kategori, PIC, tanggal, dan lampiran.';
   end if;
 
@@ -252,10 +252,15 @@ begin
     v_kept_ids := array_append(v_kept_ids, v_file_id);
   end loop;
 
-  delete from public.hub_portal_documents d
-  where d.group_id = v_group_id
-    and not (d.id = any(v_kept_ids))
-  returning d.file_path into v_removed_paths;
+  with removed as (
+    delete from public.hub_portal_documents d
+    where d.group_id = v_group_id
+      and not (d.id = any(v_kept_ids))
+    returning d.file_path
+  )
+  select coalesce(array_agg(file_path), array[]::text[])
+    into v_removed_paths
+  from removed;
 
   return jsonb_build_object(
     'ok', true,
