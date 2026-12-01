@@ -11,7 +11,7 @@ set group_id = id
 where group_id is null;
 
 alter table public.hub_portal_documents
-  alter column group_id set default gen_random_uuid(),
+  alter column group_id drop default,
   alter column group_id set not null;
 
 create index if not exists hub_portal_documents_group_idx
