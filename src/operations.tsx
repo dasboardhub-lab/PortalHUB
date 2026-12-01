@@ -22,7 +22,7 @@ function DocumentPreview({row,file,url}:{row:HubDocument;file:HubDocumentFile;ur
  const format=documentFormat(file.file_path),[failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[url]);
  if(format?.kind==='pdf')return <iframe src={url} title={`Pratinjau ${file.file_name}`}/>;
- if(format?.kind==='image')return failed?<p role="status">Gambar belum dapat ditampilkan. Gunakan Unduh untuk membuka file aslinya.</p>:<img className="ops-image-preview" src={url} alt={row.title}/>;
+ if(format?.kind==='image')return failed?<p role="status">Gambar belum dapat ditampilkan. Gunakan Unduh untuk membuka file aslinya.</p>:<img className="ops-image-preview" src={url} alt={row.title} onError={()=>setFailed(true)}/>;
  return <div className="ops-office-preview"><DocumentFileIcon row={file}/><h3>{file.file_name}</h3><p>Unduh file untuk membukanya di Microsoft {format?.kind==='excel'?'Excel':'Word'} atau aplikasi dokumen di perangkat Anda.</p><a className="button-primary ops-download-link" href={downloadHref(url,file.file_name)} download={file.file_name}><Download size={17}/>Unduh {format?.kind==='excel'?'Excel':'Word'}</a></div>;
 }
 function useModuleRows<T>(table:string,refreshVersion=0){
