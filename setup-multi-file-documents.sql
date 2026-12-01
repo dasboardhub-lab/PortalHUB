@@ -6,9 +6,23 @@ begin;
 alter table public.hub_portal_documents
   add column if not exists group_id uuid;
 
+-- Pengisian awal hanya menautkan setiap file lama ke grupnya sendiri.
+-- Trigger aplikasi mewajibkan auth.uid() admin, sedangkan SQL Editor berjalan
+-- sebagai role database. Nonaktifkan HANYA dua trigger dokumen selama backfill,
+-- lalu aktifkan kembali sebelum perubahan skema lainnya.
+alter table public.hub_portal_documents
+  disable trigger hub_documents_audit;
+alter table public.hub_portal_documents
+  disable trigger hub_documents_validate;
+
 update public.hub_portal_documents
 set group_id = id
 where group_id is null;
+
+alter table public.hub_portal_documents
+  enable trigger hub_documents_validate;
+alter table public.hub_portal_documents
+  enable trigger hub_documents_audit;
 
 alter table public.hub_portal_documents
   alter column group_id drop default,
