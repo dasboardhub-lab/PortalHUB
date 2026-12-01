@@ -93,3 +93,41 @@ test('Word, Excel and image documents retain admin-only writes, visitor access a
  await as(member,()=>assert.rejects(()=>object('hub-portal-documents',randomUUID()+'/'+randomUUID()+'.xlsx',formats.xlsx,100),/row-level security/));
  const bucket=(await db.query("select * from storage.buckets where id='hub-portal-documents'")).rows[0];assert.equal(bucket.public,false);assert.equal(Number(bucket.file_size_limit),26214400);assert.ok(bucket.allowed_mime_types.includes(formats.docx));assert.ok(bucket.allowed_mime_types.includes(formats.xlsx));
 });
+
+
+test('document groups appear once and support multiple independently stored attachments',async()=>{
+ let secondId,secondPath;
+ await as(admin,async()=>{
+  const first=(await db.query('select * from public.hub_portal_documents where id=$1',[doc])).rows[0];
+  assert.equal(first.group_id,doc);
+  secondId=randomUUID();secondPath=secondId+'/'+randomUUID()+'.docx';
+  await object('hub-portal-documents',secondPath,'application/vnd.openxmlformats-officedocument.wordprocessingml.document',120);
+  const saved=await call('hub_portal_document_group_save',{payload:{
+   group_id:doc,title:'Panduan asli',menu_group:'Outbound',category_id:cat,subcategory_id:null,
+   hub:'ALL',pic:'PIC MKS',document_date:first.document_date,reference:'',version:'',description:'',
+   files:[
+    {id:first.id,file_path:first.file_path,file_name:first.file_name,file_size:first.file_size,updated_at:first.updated_at,existing:true},
+    {id:secondId,file_path:secondPath,file_name:'formulir.docx',file_size:120,existing:false}
+   ]
+  }});
+  assert.equal(saved.ok,true);assert.deepEqual(saved.removed_files,[]);
+ });
+ const rows=await as(null,()=>call('hub_portal_document_list'),'anon');
+ const group=rows.find(row=>row.id===doc);
+ assert.ok(group);assert.equal(rows.filter(row=>row.id===doc).length,1);
+ assert.equal(group.files.length,2);assert.equal(group.menu_group,'Outbound');
+ assert.deepEqual(group.files.map(file=>file.file_name).sort(),['formulir.docx','sop.pdf']);
+ await as(member,()=>assert.rejects(()=>call('hub_portal_document_group_save',{payload:{group_id:doc,files:[]}}),/Hanya admin/));
+ await as(admin,async()=>{
+  const files=(await db.query('select * from public.hub_portal_documents where group_id=$1 order by id',[doc])).rows;
+  const keep=files.find(file=>file.id===doc);
+  const saved=await call('hub_portal_document_group_save',{payload:{
+   group_id:doc,title:keep.title,menu_group:'Outbound',category_id:keep.category_id,subcategory_id:null,
+   hub:keep.hub,pic:keep.pic,document_date:keep.document_date,reference:keep.reference,version:keep.version,description:keep.description,
+   files:[{id:keep.id,file_path:keep.file_path,file_name:keep.file_name,file_size:keep.file_size,updated_at:keep.updated_at,existing:true}]
+  }});
+  assert.deepEqual(saved.removed_files,[secondPath]);
+  const final=await call('hub_portal_document_list');
+  assert.equal(final.find(row=>row.id===doc).files.length,1);
+ });
+});
