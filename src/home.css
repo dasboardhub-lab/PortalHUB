@@ -78,7 +78,7 @@
 .home-layout .link-status{font-size:10px;margin-bottom:9px}
 .home-layout .access-link{min-height:41px;padding:10px 12px;font-size:11px}
 .home-latest{margin-top:0}
-.home-latest .updates-timeline .updates-list{height:450px;max-height:450px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#bcc9d8 transparent}
+.home-latest .updates-timeline{display:flex;flex:1;flex-direction:column;min-height:0}.home-latest .updates-timeline .updates-list{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:auto;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#bcc9d8 transparent}.home-latest .updates-timeline .updates-list>.update-item{flex:1 0 auto}
 .home-latest .updates-timeline .updates-heading{position:relative;z-index:1}
 .home-announcement{display:flex;flex-direction:column;height:auto;min-height:0;padding:25px 24px 22px 30px;background:linear-gradient(145deg,#fffaf4 0%,#fff5e9 100%);border-color:#f0d8c0;box-shadow:0 5px 16px #8f4c1610}
 .home-announcement::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,#f29255,#da6637);border-radius:16px 0 0 16px}
